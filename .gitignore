@@ -1,0 +1,3 @@
+# Pliki, które tworzą same programy po uruchomieniu
+wyniki_*.txt
+__pycache__/
