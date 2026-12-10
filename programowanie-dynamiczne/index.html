@@ -1,0 +1,1256 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Programowanie dynamiczne</title>
+<meta name="claude:search" content="Lekcja programowania dynamicznego w Pythonie pod maturę z informatyki. Prowadzi przez 12 modułów, od rekurencji i memoizacji po plecak, LCS i LIS, z przetestowanymi kodami, pułapkami i ćwiczeniami z ukrytymi rozwiązaniami. Tabele dp wypełnia się pole po polu przyciskiem. Przypomina zeszyt w kratkę z lekcji informatyki albo interaktywny podręcznik.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: lekcja informatyki, spokojna i konkretna
+   IDEA zeszyt w kratkę: tabele dp rysowane w kratkach, czerwone uwagi nauczyciela przy błędach
+   PICTURE tabela dp wypełniana pole po polu, z zaznaczonymi polami, z których powstaje nowe
+   COLOUR biały papier, atrament #121212, łupkowy niebieski #2e6f8e dla tabel, czerwony długopis #d10f09 dla pułapek i odpowiedzi
+   TYPE Source Serif 4 600 w tytułach, Inter w tekście, JetBrains Mono w kodzie
+   LAYOUT tytuł u góry, pod nim tabela i panel kroku obok siebie; na telefonie tytuł, tabela, panel */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10191e);--ink:light-dark(#121212,#e6edf1);--mut:light-dark(#4d5963,#a3b3bd);--sl:light-dark(#2e6f8e,#7fb8d4);--sl-ink:light-dark(#ffffff,#0c171c);--pale:light-dark(#e3ecf0,#1a2a32);--red:light-dark(#d10f09,#ff6f62);--redp:light-dark(#fdefed,#2a1a19);--line:light-dark(#d3dde3,#2b3c45);--kr:light-dark(#e4edf2,#17252c);--code:light-dark(#f3f6f8,#0b1418)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Source Serif 4",Georgia,serif;font-weight:600;line-height:1.1;letter-spacing:-.02em;text-wrap:balance;margin:0}
+h1{font-size:clamp(38px,5.6vw,54px)}
+h2{font-size:clamp(27px,3.4vw,36px);margin-bottom:16px}
+h3{font-size:22px;margin:34px 0 10px}
+p,ul,ol{margin:0 0 14px;max-width:70ch}
+li{margin-bottom:6px}
+a{color:var(--sl)}
+code{font:600 .88em "JetBrains Mono",ui-monospace,Consolas,monospace;background:var(--code);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.wrap{max-width:1100px;margin:0 auto}
+.band{padding:clamp(30px,4.5vw,60px) max(5vw,16px);border-top:1px solid var(--line)}
+.top{padding-top:0;border-top:0}
+.tab{display:inline-block;background:var(--red);color:#fff;font-weight:600;font-size:14px;padding:6px 14px;border-radius:0 0 8px 8px;margin-bottom:28px}
+.head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px 48px;align-items:end;margin-bottom:28px}
+.lead{font-size:19px;margin:0}
+.note{color:var(--mut);font-size:14px;margin:14px 0 0}
+.nav{background:var(--bg);border-block:1px solid var(--line);z-index:5}
+.nav .scroll{display:flex;gap:4px;padding:6px max(5vw,16px);max-width:1200px;margin:0 auto}
+.nav a{flex:none;display:flex;align-items:center;min-height:44px;padding:0 12px;border-radius:8px;text-decoration:none;color:var(--ink);font-size:15px;font-weight:600}
+.nav a:hover{background:var(--pale)}
+@media(min-width:900px){.nav{position:sticky;top:0}}
+.scroll{overflow-x:auto}
+.st{display:grid;grid-template-columns:auto minmax(260px,1fr);gap:24px;align-items:start;margin:20px 0}
+.st-tab{background-color:var(--bg);background-image:linear-gradient(var(--kr) 1px,transparent 1px),linear-gradient(90deg,var(--kr) 1px,transparent 1px);background-size:22px 22px;border:1px solid var(--line);border-radius:10px;padding:18px}
+table.dp{border-collapse:separate;border-spacing:5px;margin:0 auto}
+table.dp th{font:600 14px Inter,sans-serif;color:var(--mut);padding:2px 8px;white-space:nowrap;background:var(--bg);border-radius:4px}
+table.dp tbody th{text-align:right;line-height:1.25}
+table.dp th small{font-size:13px;font-weight:400}
+table.dp td{width:52px;height:52px;text-align:center;font:700 20px Inter,sans-serif;font-variant-numeric:tabular-nums;background:var(--bg);border:1.5px solid var(--line);border-radius:7px;color:var(--ink)}
+table.dp td.ok{border-color:var(--sl)}
+table.dp td.zr{background:var(--pale);border:2.5px solid var(--sl)}
+table.dp td.ter{background:var(--sl);color:var(--sl-ink);border-color:var(--sl);animation:pop .25s ease-out}
+table.dp td.blok{background:repeating-linear-gradient(45deg,var(--mut) 0 3px,var(--bg) 3px 9px);border-color:var(--mut)}
+table.dp td.blok.ter{outline:3px solid var(--sl);outline-offset:2px}
+table.dp td.odp{outline:3px solid var(--red);outline-offset:2px}
+@keyframes pop{from{transform:scale(.8)}to{transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){table.dp td.ter{animation:none}}
+.st-pan{border:1px solid var(--line);border-radius:10px;padding:18px}
+.st-licz{color:var(--mut);font-size:14px;margin:0 0 8px}
+.st-f{font:600 17px/1.5 "JetBrains Mono",ui-monospace,Consolas,monospace;background:var(--pale);border-radius:8px;padding:10px 12px;overflow-wrap:anywhere;margin-bottom:10px}
+.st-t{min-height:3.2em}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+button{min-height:44px;padding:0 16px;border:1.5px solid var(--sl);background:var(--bg);color:var(--sl);border-radius:8px;font:600 15px Inter,sans-serif;cursor:pointer}
+button:hover{background:var(--pale)}
+button.gl{background:var(--sl);color:var(--sl-ink)}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid var(--sl);outline-offset:2px}
+button[aria-pressed=true]{background:var(--sl);color:var(--sl-ink)}
+.kod{margin:18px 0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--code);max-width:880px}
+.kod-top{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 6px 4px 14px;border-bottom:1px solid var(--line);font:14px "JetBrains Mono",ui-monospace,monospace;color:var(--mut)}
+.kod-top button{min-height:40px;font-size:14px;padding:0 12px}
+pre{margin:0;padding:14px 16px;overflow-x:auto;font:14.5px/1.6 "JetBrains Mono",ui-monospace,Consolas,monospace}
+.wyn{margin:12px 0 18px;max-width:880px}
+.wyn figcaption{font-size:14px;font-weight:600;color:var(--mut);margin-bottom:4px}
+.wyn pre{border:1.5px dashed var(--line);border-radius:10px;padding:10px 14px}
+.hljs-keyword,.hljs-built_in,.hljs-literal{color:var(--sl);font-weight:600}
+.hljs-string{color:light-dark(#9a3b06,#f2a776)}
+.hljs-number{color:light-dark(#7a4a00,#e9c46a)}
+.hljs-comment{color:var(--mut);font-style:italic}
+.hljs-meta{color:var(--red)}
+.pul{background:var(--redp);border:1px solid color-mix(in srgb,var(--red) 35%,transparent);border-radius:10px;padding:14px 18px;margin:18px 0;max-width:880px}
+.pul p{margin:0 0 8px}
+.pul p:last-child{margin:0}
+.pt{color:var(--red);font-weight:700}
+.cw{border:1.5px solid var(--sl);border-radius:12px;padding:18px 20px;margin:28px 0 0;max-width:880px}
+.cw h3{margin:0 0 8px;font-size:20px}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--sl);font-weight:600}
+details[open] summary{margin-bottom:6px}
+.dwa{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px;max-width:880px;margin:16px 0}
+.karta{border:1px solid var(--line);border-radius:10px;padding:16px 18px;background:var(--bg)}
+.karta h3{margin:0 0 6px;font-size:20px}
+.karta p{margin:0}
+table.t{border-collapse:collapse;width:100%;max-width:880px;margin:16px 0;font-size:16px}
+table.t th,table.t td{border-bottom:1px solid var(--line);padding:9px 10px;text-align:left;vertical-align:top}
+table.t thead th{font-weight:700;border-bottom:2px solid var(--ink)}
+.fig{margin:18px 0;max-width:880px}
+.fig .scroll svg{display:block;width:100%;min-width:520px;height:auto}
+.fig figcaption{font-size:15px;color:var(--mut);margin-top:8px}
+.wez rect{fill:var(--bg);stroke:var(--line);stroke-width:1.5}
+.wez text{fill:var(--ink);font:600 15px Inter,sans-serif}
+.wez.on rect{fill:var(--sl);stroke:var(--sl)}
+.wez.on text{fill:var(--sl-ink)}
+.kr{stroke:var(--mut);stroke-width:1.5}
+.sciaga{background:var(--pale)}
+.sciaga .karta{background:var(--bg)}
+#lista-pul{columns:2 300px;column-gap:40px;max-width:none}
+#lista-pul li{break-inside:avoid}
+footer{padding:24px max(5vw,16px);color:var(--mut);font-size:14px;border-top:1px solid var(--line)}
+@media(max-width:760px){.head{grid-template-columns:minmax(0,1fr)}.st{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){body{font-size:16px}table.dp td{width:42px;height:42px;font-size:17px}.st-tab{padding:10px}table.t{font-size:14px}table.t th,table.t td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);font-weight:600;color:var(--mut);flex:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band top">
+<div class="wrap">
+<span class="tab">Informatyka, matura</span>
+<div class="head">
+<h1>Programowanie dynamiczne</h1>
+<p class="lead">Sposób na zadania, w których te same małe obliczenia wracają wiele razy. Każde liczymy tylko raz, wynik zapisujemy w tabeli, a z małych wyników budujemy duży.</p>
+</div>
+<div class="st" id="st-hero" data-intro="Tabela jest pusta. Przycisk „Dalej” wypełnia pierwsze pole."></div>
+<p>Tabela powyżej liczy, na ile sposobów da się dojść z lewego górnego rogu planszy do każdego pola, idąc tylko w prawo i w dół. Każde nowe pole (ciemne) to suma dwóch pól już policzonych (jasne): z góry i z lewej. Tak działa całe programowanie dynamiczne.</p>
+<p class="note">Każdy kod na tej stronie leży w repo w folderze <code>kody/</code> i przechodzi testy w Pythonie 3.11. Strzałki na klawiaturze też przesuwają tabele, gdy przycisk jest zaznaczony.</p>
+</div>
+</header>
+
+<nav class="nav" aria-label="Moduły"><div class="scroll">
+<a href="#rozgrzewka">0. Rozgrzewka</a><a href="#fibonacci">1. Fibonacci</a><a href="#kiedy-dp">2. Kiedy DP</a><a href="#memoizacja">3. Memoizacja</a><a href="#tabulacja">4. Tabulacja</a><a href="#przepis">5. Przepis</a><a href="#monety">6. Monety</a><a href="#siatka">7. Siatka</a><a href="#plecak">8. Plecak</a><a href="#podciagi">9. Podciągi</a><a href="#plik">10. Plik</a><a href="#sciaga">11. Ściąga</a>
+</div></nav>
+
+<main>
+
+<section class="band" id="rozgrzewka" data-m><div class="wrap">
+<h2>0. Rozgrzewka: tabele i rekurencja</h2>
+<p>Programowanie dynamiczne (w skrócie DP) prawie zawsze zapisuje wyniki w tabeli. Tabela to zwykła lista (1D) albo lista list (2D). Druga potrzebna rzecz to rekurencja, czyli funkcja, która woła samą siebie.</p>
+<figure class="kod"><div class="kod-top"><span>kody/00_rozgrzewka.py</span><button type="button" class="kopiuj">Kopiuj</button></div><pre><code class="language-python"># Moduł 0: rozgrzewka. Listy 2D i rekurencja.
+
+# Lista 2D (tabela) o 2 wierszach i 3 kolumnach.
+# ŹLE: [[0] * 3] * 2 robi 2 razy TEN SAM wiersz.
+zle = [[0] * 3] * 2
+zle[0][0] = 5
+print(zle)        # [[5, 0, 0], [5, 0, 0]]  &lt;- zmienił się też drugi wiersz!
+
+# DOBRZE: każdy wiersz to osobna lista.
+dobrze = [[0] * 3 for _ in range(2)]
+dobrze[0][0] = 5
+print(dobrze)     # [[5, 0, 0], [0, 0, 0]]
+
+
+# Rekurencja: funkcja, która woła samą siebie.
+# Silnia: n! = n * (n - 1)!, a 0! = 1.
+def silnia(n):
+    if n == 0:             # warunek stopu (przypadek bazowy)
+        return 1
+    return n * silnia(n - 1)
+
+
+print(silnia(5))  # 120</code></pre></figure>
+<figure class="wyn"><figcaption>Wynik</figcaption><pre>[[5, 0, 0], [5, 0, 0]]
+[[5, 0, 0], [0, 0, 0]]
+120</pre></figure>
+<aside class="pul"><p class="pt">Pułapka: lista 2D zrobiona mnożeniem</p>
+<p><code>[[0] * m] * n</code> nie robi n wierszy. Robi n odnośników do jednego i tego samego wiersza. Zmiana pola w jednym wierszu zmienia je we wszystkich. Python nie zgłasza żadnego błędu, tylko wynik wychodzi zły.</p>
+<p>Zawsze tak: <code>[[0] * m for _ in range(n)]</code>.</p></aside>
+<aside class="pul"><p class="pt">Pułapka: rekurencja bez warunku stopu</p>
+<p>Każda funkcja rekurencyjna musi mieć przypadek, w którym już nie woła samej siebie (w silni to <code>n == 0</code>). Bez niego Python po ok. 1000 wywołaniach w głąb przerywa program błędem <code>RecursionError: maximum recursion depth exceeded</code>.</p></aside>
+</div></section>
+
+<section class="band" id="fibonacci" data-m><div class="wrap">
+<h2>1. Zwykła rekurencja liczy to samo w kółko</h2>
+<p>Ciąg Fibonacciego: każda liczba to suma dwóch poprzednich. 0, 1, 1, 2, 3, 5, 8, 13… Wzór da się przepisać na Pythona słowo w słowo. Licznik pokazuje, ile pracy to kosztuje.</p>
+<figure class="kod"><div class="kod-top"><span>kody/01_fib_rekurencja.py</span><button type="button" class="kopiuj">Kopiuj</button></div><pre><code class="language-python"># Moduł 1: ciąg Fibonacciego rekurencyjnie, bez żadnych sztuczek.
+# F(0) = 0, F(1) = 1, F(n) = F(n - 1) + F(n - 2)
+
+wywolania = 0          # licznik: ile razy funkcja się wywołała
+
+
+def fib(n):
+    global wywolania
+    wywolania += 1
+    if n &lt; 2:          # przypadki bazowe: F(0) = 0, F(1) = 1
+        return n
+    return fib(n - 1) + fib(n - 2)
+
+
+for n in (10, 20, 30):
+    wywolania = 0
+    wynik = fib(n)
+    print(f"fib({n}) = {wynik}, wywołań: {wywolania}")</code></pre></figure>
+<figure class="wyn"><figcaption>Wynik</figcaption><pre>fib(10) = 55, wywołań: 177
+fib(20) = 6765, wywołań: 21891
+fib(30) = 832040, wywołań: 2692537</pre></figure>
+<p>Dla n = 30 funkcja wywołuje się prawie 2,7 mln razy. Dla n = 40 to już 331 160 281 wywołań. Każde n większe o 1 to mniej więcej 1,6 razy więcej pracy. Skąd tyle? Z drzewa wywołań.</p>
+<figure class="fig">
+<div class="btns" id="drzewo-btn" role="group" aria-label="Zaznacz wywołania">
+<button type="button" data-n="3">f(3)</button><button type="button" data-n="2" aria-pressed="true">f(2)</button><button type="button" data-n="1">f(1)</button><button type="button" data-n="0">f(0)</button>
+</div>
+<div class="scroll"><svg id="drzewo" role="img" aria-label="Drzewo wywołań fib(5): 15 wywołań, fib(3) liczone 2 razy, fib(2) 3 razy, fib(1) 5 razy, fib(0) 3 razy."></svg></div>
+<figcaption id="drzewo-opis">Drzewo wywołań dla fib(5): 15 wywołań.</figcaption>
+</figure>
+<p>To jest cały problem. Wynik <code>fib(2)</code> zawsze jest taki sam, a liczymy go od nowa za każdym razem. Programowanie dynamiczne naprawia dokładnie to: każdą wartość liczymy raz i zapisujemy.</p>
+<div class="cw"><h3>Ćwiczenie</h3>
+<p>Ile razy wywoła się funkcja <code>fib</code> przy liczeniu <code>fib(5)</code>? Da się to policzyć z drzewa.</p>
+<details><summary>Pokaż rozwiązanie</summary>
+<p>15 razy. W drzewie jest 15 prostokątów. Ogólnie <code>fib(n)</code> wywołuje się 2·F(n + 1) − 1 razy: dla n = 5 to 2·8 − 1 = 15. Test w pliku <code>01_fib_rekurencja.py</code> to sprawdza.</p>
+</details></div>
+</div></section>
+
+<section class="band" id="kiedy-dp" data-m><div class="wrap">
+<h2>2. Kiedy zadanie nadaje się na DP</h2>
+<p>Zadanie nadaje się na programowanie dynamiczne, gdy ma dwie cechy naraz.</p>
+<div class="dwa">
+<div class="karta"><h3>Nakładające się podproblemy</h3><p>Te same mniejsze zadania wracają wiele razy. W drzewie <code>fib(5)</code> wartość <code>f(2)</code> liczy się 3 razy.</p></div>
+<div class="karta"><h3>Optymalna podstruktura</h3><p>Najlepsze rozwiązanie dużego zadania składa się z najlepszych rozwiązań mniejszych. Najkrótsza droga z A do C przez B to najkrótsza droga A→B plus najkrótsza B→C.</p></div>
+</div>
+<p>Dwie inne metody łatwo z tym pomylić:</p>
+<table class="t stack">
+<thead><tr><th>Metoda</th><th>Jak działa</th><th>Przykład</th></tr></thead>
+<tbody>
+<tr><td>Dziel i zwyciężaj</td><td>Dzieli zadanie na części, które się nie powtarzają</td><td>Sortowanie przez scalanie, wyszukiwanie binarne</td></tr>
+<tr><td>Algorytm zachłanny</td><td>Bierze to, co w tej chwili wygląda najlepiej, i nigdy się nie cofa</td><td>Wydawanie reszty monetami 1, 2, 5</td></tr>
+<tr><td>Programowanie dynamiczne</td><td>Podproblemy się powtarzają, każdy liczy się raz</td><td>Fibonacci, plecak, najdłuższy wspólny podciąg</td></tr>
+</tbody></table>
+<p>Słowa w treści, które często znaczą DP: „na ile sposobów”, „najmniej”, „najwięcej”, „najdłuższy”, „czy da się”.</p>
+<figure class="kod"><div class="kod-top"><span>kody/02_zachlanny.py</span><button type="button" class="kopiuj">Kopiuj</button></div><pre><code class="language-python"># Moduł 2: algorytm zachłanny. Wygląda dobrze, a potrafi dać zły wynik.
+# Zadanie: ile najmniej monet potrzeba, żeby wydać kwotę?
+
+
+def zachlanny(kwota, monety):
+    """Zawsze bierze największą monetę, która się mieści."""
+    ile = 0
+    for m in sorted(monety, reverse=True):
+        ile += kwota // m      # ile razy mieści się moneta m
+        kwota %= m             # co zostało do wydania
+    if kwota != 0:
+        return None            # nie udało się wydać całej kwoty
+    return ile
+
+
+print(zachlanny(6, [1, 2, 5]))   # 2  (5 + 1)       -&gt; dobrze
+print(zachlanny(6, [1, 3, 4]))   # 3  (4 + 1 + 1)   -&gt; ŹLE, da się 2: 3 + 3</code></pre></figure>
+<figure class="wyn"><figcaption>Wynik</figcaption><pre>2
+3</pre></figure>
+<aside class="pul"><p class="pt">Pułapka: algorytm zachłanny wygląda dobrze</p>
+<p>Monety 1, 3, 4 i kwota 6. Zachłanny bierze największą monetę: 4 + 1 + 1, czyli 3 monety. A da się 2: 3 + 3. Dla monet 1, 2, 5 zachłanny działa, ale nie dla każdego zestawu. Jeśli nie da się udowodnić, że zachłanny jest dobry, bezpieczniej użyć DP.</p></aside>
+<div class="cw"><h3>Ćwiczenie</h3>
+<p>Monety 1, 5 i 6, kwota 10. Ile monet weźmie algorytm zachłanny, a ile wystarczy?</p>
+<details><summary>Pokaż rozwiązanie</summary>
+<p>Zachłanny: 6 + 1 + 1 + 1 + 1, czyli 5 monet. Najlepiej: 5 + 5, czyli 2 monety. Oba wyniki sprawdzają testy w <code>02_zachlanny.py</code> i <code>06a_monety.py</code>.</p>
+</details></div>
+</div></section>
+
+<section class="band" id="memoizacja" data-m><div class="wrap">
+<h2>3. Memoizacja: policzone raz, zapamiętane</h2>
+<p>Memoizacja to rekurencja z pamięcią. Zanim funkcja zacznie liczyć, sprawdza, czy wynik już jest zapisany. Jeśli jest, oddaje go od razu. To podejście „z góry na dół”: zaczynamy od dużego n i schodzimy do małych.</p>
+<figure class="kod"><div class="kod-top"><span>kody/03_memoizacja.py</span><button type="button" class="kopiuj">Kopiuj</button></div><pre><code class="language-python"># Moduł 3: memoizacja, czyli "zapamiętuję, co już policzyłem".
+from functools import cache
+
+
+# Sposób 1: własny słownik z wynikami.
+def fib_slownik(n, memo):
+    if n &lt; 2:
+        return n
+    if n in memo:                 # już liczone? oddaj z pamięci
+        return memo[n]
+    memo[n] = fib_slownik(n - 1, memo) + fib_slownik(n - 2, memo)
+    return memo[n]
+
+
+# Sposób 2: gotowiec z functools. Python sam pamięta wyniki.
+@cache
+def fib(n):
+    if n &lt; 2:
+        return n
+    return fib(n - 1) + fib(n - 2)
+
+
+print(fib_slownik(30, {}))   # 832040, tylko 59 wywołań zamiast 2,7 mln
+print(fib(100))              # 354224848179261915075</code></pre></figure>
+<figure class="wyn"><figcaption>Wynik</figcaption><pre>832040
+354224848179261915075</pre></figure>
+<p><code>fib_slownik(30, {})</code> wywołuje się 59 razy zamiast 2 692 537. <code>@cache</code> robi to samo bez pisania słownika. Działa od Pythona 3.9. W starszych jest <code>@lru_cache(maxsize=None)</code>.</p>
+<h3>Trzy pułapki memoizacji</h3>
+<figure class="kod"><div class="kod-top"><span>kody/03_pulapki_memo.py</span><button type="button" class="kopiuj">Kopiuj</button></div><pre><code class="language-python"># Moduł 3: trzy pułapki memoizacji. Każda wypisuje, co poszło nie tak.
+import sys
+from functools import cache
+
+
+# Pułapka 1: lista jako argument funkcji z @cache.
+@cache
+def suma(liczby):
+    return sum(liczby)
+
+
+try:
+    suma([1, 2, 3])
+except TypeError as blad:
+    print("Pułapka 1:", blad)          # unhashable type: 'list'
+print("Naprawa:", suma((1, 2, 3)))    # krotka działa: 6
+
+
+# Pułapka 2: słownik jako domyślny argument (memo={}).
+# Ten słownik powstaje RAZ i zostaje między wywołaniami.
+def najmniej_monet(kwota, monety, memo={}):
+    if kwota == 0:
+        return 0
+    if kwota in memo:
+        return memo[kwota]
+    najlepiej = float("inf")
+    for m in monety:
+        if m &lt;= kwota:
+            najlepiej = min(najlepiej, najmniej_monet(kwota - m, monety, memo) + 1)
+    memo[kwota] = najlepiej
+    return najlepiej
+
+
+print("Pułapka 2:", najmniej_monet(6, [1, 3, 4]))   # 2, dobrze (3 + 3)
+print("Pułapka 2:", najmniej_monet(6, [1]))         # 2, ŹLE! Z samych jedynek to 6.
+
+
+# Pułapka 3: limit rekurencji działa też z @cache.
+@cache
+def fib(n):
+    if n &lt; 2:
+        return n
+    return fib(n - 1) + fib(n - 2)
+
+
+print("Limit rekurencji:", sys.getrecursionlimit())  # zwykle 1000
+try:
+    fib(5000)
+except RecursionError as blad:
+    print("Pułapka 3:", blad)
+
+# Naprawa bez ruszania limitu: liczymy po kolei od małych n.
+# Każde wywołanie schodzi wtedy tylko o 1-2 poziomy, bo reszta jest w pamięci.
+for i in range(5001):
+    fib(i)
+print("Naprawa: fib(5000) ma", len(str(fib(5000))), "cyfr")</code></pre></figure>
+<figure class="wyn"><figcaption>Wynik</figcaption><pre>Pułapka 1: unhashable type: 'list'
+Naprawa: 6
+Pułapka 2: 2
+Pułapka 2: 2
+Limit rekurencji: 1000
+Pułapka 3: maximum recursion depth exceeded
+Naprawa: fib(5000) ma 1045 cyfr</pre></figure>
+<aside class="pul"><p class="pt">Pułapka: lista jako argument funkcji z @cache</p>
+<p><code>@cache</code> trzyma wyniki w słowniku, a kluczem są argumenty. Lista nie może być kluczem słownika, bo da się ją zmienić. Stąd błąd <code>TypeError: unhashable type: 'list'</code>. Zamiast listy: krotka (<code>tuple(lista)</code>) albo sam indeks, a lista jako zmienna poza funkcją.</p></aside>
+<aside class="pul"><p class="pt">Pułapka: memo={} w nagłówku funkcji</p>
+<p>Domyślny argument powstaje raz, przy definicji funkcji, a nie przy każdym wywołaniu. Słownik zostaje z wynikami poprzednich danych. W przykładzie <code>najmniej_monet(6, [1])</code> oddaje 2 zamiast 6, bo pamięta wynik dla monet 1, 3, 4.</p>
+<p>Naprawa: nowy słownik przy każdym wywołaniu, np. <code>najmniej_monet(6, [1], {})</code>, albo <code>memo=None</code> i w środku <code>if memo is None: memo = {}</code>.</p></aside>
+<aside class="pul"><p class="pt">Pułapka: limit rekurencji działa też z pamięcią</p>
+<p>Memoizacja nie zmniejsza głębokości rekurencji. <code>fib(5000)</code> schodzi 5000 poziomów w dół, a Python przerywa przy ok. 1000. Są dwie naprawy: liczyć po kolei od małych n (jak w kodzie) albo podnieść limit przez <code>sys.setrecursionlimit(10000)</code>. Za wysoki limit może zamknąć program bez żadnego komunikatu. Najpewniejsza jest tabulacja z modułu 4.</p></aside>
+<div class="cw"><h3>Ćwiczenie</h3>
+<p>Na ile sposobów można wejść na n-ty stopień, robiąc kroki o 1 lub 2? Ostatni krok był o 1 albo o 2, więc <code>schody(n) = schody(n - 1) + schody(n - 2)</code>, a <code>schody(0) = schody(1) = 1</code>. Jak zapisać to z <code>@cache</code>? Ile wynosi <code>schody(10)</code>?</p>
+<details><summary>Pokaż rozwiązanie</summary>
+<figure class="kod"><div class="kod-top"><span>kody/cwiczenia/c03_schody_memo.py</span><button type="button" class="kopiuj">Kopiuj</button></div><pre><code class="language-python"># Ćwiczenie z modułu 3: schody (kroki o 1 lub 2) z memoizacją.
+from functools import cache
+
+
+@cache
+def schody(n):
+    if n &lt;= 1:          # na stopień 0 i 1 jest po 1 sposobie
+        return 1
+    return schody(n - 1) + schody(n - 2)
+
+
+print(schody(10))       # 89</code></pre></figure>
+</details></div>
+</div></section>
+
+<section class="band" id="tabulacja" data-m><div class="wrap">
+<h2>4. Tabulacja: tabela wypełniana od dołu</h2>
+<p>Tabulacja odwraca kierunek. Zamiast schodzić od n w dół, zaczynamy od najmniejszych przypadków i pętlą idziemy w górę. Każde pole liczymy z pól, które już są w tabeli. Nie ma rekurencji, więc nie ma też limitu rekurencji.</p>
+<table class="t stack">
+<thead><tr><th></th><th>Memoizacja</th><th>Tabulacja</th></tr></thead>
+<tbody>
+<tr><td>Kierunek</td><td>Z góry na dół (od n)</td><td>Z dołu do góry (od 0)</td></tr>
+<tr><td>Zapis</td><td>Rekurencja + słownik albo <code>@cache</code></td><td>Lista + pętla</td></tr>
+<tr><td>Limit rekurencji</td><td>Tak, ok. 1000 poziomów</td><td>Nie ma</td></tr>
+<tr><td>Kiedy wygodna</td><td>Gdy łatwo napisać wzór rekurencyjny</td><td>Gdy znana jest kolejność wypełniania</td></tr>
+</tbody></table>
+<figure class="kod"><div class="kod-top"><span>kody/04_tabulacja.py</span><button type="button" class="kopiuj">Kopiuj</button></div><pre><code class="language-python"># Moduł 4: tabulacja, czyli tabela wypełniana od dołu zwykłą pętlą.
+
+
+def fib_tabela(n):
+    dp = [0] * (n + 1)          # n + 1 pól: od dp[0] do dp[n]
+    if n &gt;= 1:                  # bez tego if-a fib_tabela(0) daje IndexError
+        dp[1] = 1
+    for i in range(2, n + 1):
+        dp[i] = dp[i - 1] + dp[i - 2]
+    return dp[n]
+
+
+# Z tabeli potrzebne są tylko 2 ostatnie pola, więc wystarczą 2 zmienne.
+def fib_dwie_zmienne(n):
+    a, b = 0, 1                 # a = F(i), b = F(i + 1), na start i = 0
+    for _ in range(n):
+        a, b = b, a + b         # przesuwamy się o 1 w prawo
+    return a
+
+
+print(fib_tabela(30))           # 832040
+print(fib_dwie_zmienne(5000) == fib_tabela(5000))   # True, i żadnej rekurencji</code></pre></figure>
+<figure class="wyn"><figcaption>Wynik</figcaption><pre>832040
+True</pre></figure>
+<p>Do policzenia <code>dp[i]</code> potrzebne są tylko 2 poprzednie pola. Starsze można wyrzucić, więc w <code>fib_dwie_zmienne</code> zamiast tabeli są 2 zmienne.</p>
+<aside class="pul"><p class="pt">Pułapka: tabela o 1 za krótka</p>
+<p>Wartości od <code>dp[0]</code> do <code>dp[n]</code> to n + 1 pól. Przy <code>dp = [0] * n</code> pola <code>dp[n]</code> nie ma i jest <code>IndexError: list index out of range</code>.</p></aside>
+<aside class="pul"><p class="pt">Pułapka: brak najmniejszych przypadków</p>
+<p>Bez <code>if n >= 1</code> wywołanie <code>fib_tabela(0)</code> robi tabelę z 1 polem, a potem pisze do <code>dp[1]</code>. Wynik: <code>IndexError</code>. Każdy kod DP warto sprawdzić dla n = 0 i n = 1.</p></aside>
+<aside class="pul"><p class="pt">Pułapka: zła kolejność wypełniania</p>
+<p>Pole może korzystać tylko z pól już policzonych. Jeśli <code>dp[i]</code> potrzebuje <code>dp[i + 1]</code>, pętla musi iść od końca. W tabeli 2D, gdy pole potrzebuje sąsiada z góry i z lewej, wiersze idą z góry na dół, a kolumny od lewej.</p></aside>
+<div class="cw"><h3>Ćwiczenie</h3>
+<p>Ciąg Tribonacciego: T(0) = 0, T(1) = 1, T(2) = 1, a każda następna liczba to suma trzech poprzednich. Jak policzyć T(n) tabelą? Ile wynosi T(10)?</p>
+<details><summary>Pokaż rozwiązanie</summary>
+<figure class="kod"><div class="kod-top"><span>kody/cwiczenia/c04_tribonacci.py</span><button type="button" class="kopiuj">Kopiuj</button></div><pre><code class="language-python"># Ćwiczenie z modułu 4: ciąg Tribonacciego tabelą.
+# T(0) = 0, T(1) = 1, T(2) = 1, T(n) = T(n - 1) + T(n - 2) + T(n - 3)
+
+
+def tribonacci(n):
+    if n == 0:
+        return 0
+    if n &lt;= 2:
+        return 1
+    dp = [0] * (n + 1)
+    dp[1] = dp[2] = 1
+    for i in range(3, n + 1):
+        dp[i] = dp[i - 1] + dp[i - 2] + dp[i - 3]
+    return dp[n]
+
+
+print(tribonacci(10))   # 149</code></pre></figure>
+</details></div>
+</div></section>
+
+<section class="band" id="przepis" data-m><div class="wrap">
+<h2>5. Przepis na każde zadanie: 5 pytań</h2>
+<p>Każde zadanie DP rozwiązuje się tak samo: najpierw odpowiedzi na 5 pytań, potem kod. Przykład: schody, kroki o 1 lub 2.</p>
+<table class="t stack">
+<thead><tr><th>Pytanie</th><th>Schody</th></tr></thead>
+<tbody>
+<tr><td>1. Co znaczy jedno pole <code>dp[i]</code>?</td><td>Na ile sposobów można stanąć na stopniu i</td></tr>
+<tr><td>2. Jak policzyć je z mniejszych pól?</td><td>Ostatni krok był o 1 (ze stopnia i − 1) albo o 2 (z i − 2): <code>dp[i] = dp[i - 1] + dp[i - 2]</code></td></tr>
+<tr><td>3. Jakie są przypadki bazowe?</td><td><code>dp[0] = 1</code>, <code>dp[1] = 1</code></td></tr>
+<tr><td>4. W jakiej kolejności wypełniać?</td><td>Od i = 2 do n</td></tr>
+<tr><td>5. Gdzie leży odpowiedź?</td><td><code>dp[n]</code></td></tr>
+</tbody></table>
+<div class="st" id="st-schody" data-intro="Tabela jest pusta. Przycisk „Dalej” wpisuje dp[0]."></div>
+<figure class="kod"><div class="kod-top"><span>kody/05_schody.py</span><button type="button" class="kopiuj">Kopiuj</button></div><pre><code class="language-python"># Moduł 5: przepis z 5 pytań na przykładzie schodów.
+# Na ile sposobów można wejść na n-ty stopień, robiąc kroki o 1 lub 2?
+from itertools import product
+
+
+# 1. dp[i] = na ile sposobów można stanąć na stopniu i
+# 2. dp[i] = dp[i - 1] + dp[i - 2]   (ostatni krok był o 1 albo o 2)
+# 3. dp[0] = 1 (stoimy na dole: 1 sposób, "nic nie robię"), dp[1] = 1
+# 4. od i = 2 w górę, bo dp[i] potrzebuje mniejszych
+# 5. odpowiedź: dp[n]
+def schody(n):
+    if n &lt;= 1:
+        return 1
+    dp = [0] * (n + 1)
+    dp[0] = 1
+    dp[1] = 1
+    for i in range(2, n + 1):
+        dp[i] = dp[i - 1] + dp[i - 2]
+    return dp[n]
+
+
+# Sprawdzanie "na siłę": wypisuję WSZYSTKIE ciągi kroków i liczę te,
+# które sumują się do n. Wolne, ale proste, więc trudno w nim o błąd.
+def schody_na_sile(n):
+    ile = 0
+    for dlugosc in range(n + 1):
+        for kroki in product((1, 2), repeat=dlugosc):
+            if sum(kroki) == n:
+                ile += 1
+    return ile
+
+
+for n in range(1, 16):
+    assert schody(n) == schody_na_sile(n), n
+print("Obie wersje zgodne dla n = 1..15")
+print(schody(10))   # 89</code></pre></figure>
+<figure class="wyn"><figcaption>Wynik</figcaption><pre>Obie wersje zgodne dla n = 1..15
+89</pre></figure>
+<p>Funkcja <code>schody_na_sile</code> sprawdza wszystkie ciągi kroków. Jest bardzo wolna, ale tak prosta, że trudno w niej o błąd. Gdy obie wersje dają to samo dla małych n, wersja DP prawie na pewno jest dobra. Tak sprawdzone są wszystkie kody na tej stronie.</p>
+<aside class="pul"><p class="pt">Pułapka: kod przed odpowiedzią na pytanie 1</p>
+<p>Najczęstszy błąd w DP: tabela jest, ale nie wiadomo, co znaczy jedno pole. Wtedy wzór się nie skleja. Komentarz <code># dp[i] = …</code> nad kodem rozwiązuje połowę problemu.</p></aside>
+<aside class="pul"><p class="pt">Pułapka: dp[0] = 0 zamiast 1</p>
+<p>Na stopniu 0 stoimy na starcie. Jest 1 sposób: nic nie robić. Z <code>dp[0] = 0</code> cała tabela się przesuwa: <code>dp[2]</code> wychodzi 1 zamiast 2.</p></aside>
+<div class="cw"><h3>Ćwiczenie</h3>
+<p>Te same schody, ale kroki o 1, 2 lub 3. Jak zmienia się wzór? Na ile sposobów można wejść na stopień 5?</p>
+<details><summary>Pokaż rozwiązanie</summary>
+<p>Ostatni krok był o 1, 2 albo 3, więc <code>dp[i] = dp[i - 1] + dp[i - 2] + dp[i - 3]</code>, o ile indeks nie wychodzi poniżej 0. Odpowiedź: 13.</p>
+<figure class="kod"><div class="kod-top"><span>kody/cwiczenia/c05_schody_123.py</span><button type="button" class="kopiuj">Kopiuj</button></div><pre><code class="language-python"># Ćwiczenie z modułu 5: schody, ale kroki o 1, 2 lub 3.
+# dp[i] = dp[i - 1] + dp[i - 2] + dp[i - 3]  (o ile indeks nie jest ujemny)
+
+
+def schody(n, kroki=(1, 2, 3)):
+    dp = [0] * (n + 1)
+    dp[0] = 1
+    for i in range(1, n + 1):
+        for k in kroki:
+            if k &lt;= i:
+                dp[i] += dp[i - k]
+    return dp[n]
+
+
+print(schody(5))        # 13</code></pre></figure>
+</details></div>
+</div></section>
+
+<section class="band" id="monety" data-m><div class="wrap">
+<h2>6. Jedna tabela: monety i sąsiedzi</h2>
+<h3>Najmniej monet</h3>
+<p><code>dp[k]</code> to najmniejsza liczba monet, które dają kwotę k. Ostatnia moneta to jakieś m. Przed nią trzeba było wydać k − m, więc <code>dp[k] = min(dp[k - m] + 1)</code> po wszystkich monetach m, które się mieszczą.</p>
+<h3>Liczba sposobów</h3>
+<p><code>dp[k]</code> to liczba sposobów wydania kwoty k. Tu ważna jest kolejność pętli, bo od niej zależy, czy 1 + 2 i 2 + 1 to jeden sposób, czy dwa.</p>
+<figure class="kod"><div class="kod-top"><span>kody/06a_monety.py</span><button type="button" class="kopiuj">Kopiuj</button></div><pre><code class="language-python"># Moduł 6: monety. Najmniej sztuk i liczba sposobów.
+INF = float("inf")
+
+
+def najmniej_monet(kwota, monety):
+    # dp[k] = najmniej monet, żeby wydać kwotę k
+    dp = [0] + [INF] * kwota          # dp[0] = 0, reszta: "jeszcze nie wiem"
+    for k in range(1, kwota + 1):
+        for m in monety:
+            if m &lt;= k:
+                dp[k] = min(dp[k], dp[k - m] + 1)
+    if dp[kwota] == INF:
+        return -1                     # kwoty nie da się wydać
+    return dp[kwota]
+
+
+def sposoby_bez_kolejnosci(kwota, monety):
+    # 1 + 2 i 2 + 1 to TEN SAM sposób.
+    # dp[k] = na ile sposobów da się wydać kwotę k
+    dp = [1] + [0] * kwota            # kwotę 0 wydajemy na 1 sposób: nic nie dajemy
+    for m in monety:                  # pętla ZEWNĘTRZNA: monety
+        for k in range(m, kwota + 1):
+            dp[k] += dp[k - m]
+    return dp[kwota]
+
+
+def sposoby_z_kolejnoscia(kwota, monety):
+    # 1 + 2 i 2 + 1 to DWA różne sposoby.
+    dp = [1] + [0] * kwota
+    for k in range(1, kwota + 1):     # pętla ZEWNĘTRZNA: kwoty
+        for m in monety:
+            if m &lt;= k:
+                dp[k] += dp[k - m]
+    return dp[kwota]
+
+
+print(najmniej_monet(6, [1, 3, 4]))          # 2  (3 + 3)
+print(najmniej_monet(7, [2, 4]))             # -1 (nieparzystej kwoty nie da się)
+print(sposoby_bez_kolejnosci(4, [1, 2]))     # 3  (1+1+1+1, 1+1+2, 2+2)
+print(sposoby_z_kolejnoscia(4, [1, 2]))      # 5  (tyle samo, co schody(4)!)</code></pre></figure>
+<figure class="wyn"><figcaption>Wynik</figcaption><pre>2
+-1
+3
+5</pre></figure>
+<aside class="pul"><p class="pt">Pułapka: kwoty nie da się wydać</p>
+<p>Start od <code>float("inf")</code> znaczy „jeszcze się nie da”. <code>inf + 1</code> to dalej <code>inf</code>, więc nic się nie psuje. Na końcu trzeba sprawdzić, czy <code>dp[kwota]</code> nie zostało <code>inf</code>, i oddać to, co każe treść (tu -1). Start od 0 dałby wynik 0 dla każdej kwoty.</p></aside>
+<aside class="pul"><p class="pt">Pułapka: kolejność pętli zmienia wynik</p>
+<p>Pętla zewnętrzna po monetach: każdy zestaw monet liczy się raz (1 + 2 to to samo co 2 + 1). Pętla zewnętrzna po kwotach: każda kolejność liczy się osobno. Dla kwoty 4 i monet 1, 2 to 3 albo 5. Która wersja jest dobra, mówi treść zadania.</p></aside>
+<h3>Największa suma bez sąsiadów</h3>
+<p>Z listy liczb wybieramy kilka, ale nie wolno wziąć dwóch stojących obok siebie. <code>dp[i]</code> to najlepsza suma z pierwszych i liczb. Ostatnią liczbę albo pomijamy (<code>dp[i - 1]</code>), albo bierzemy i wtedy przedostatniej nie wolno (<code>liczby[i - 1] + dp[i - 2]</code>).</p>
+<figure class="kod"><div class="kod-top"><span>kody/06b_bez_sasiadow.py</span><button type="button" class="kopiuj">Kopiuj</button></div><pre><code class="language-python"># Moduł 6: największa suma liczb, gdy nie wolno wziąć dwóch sąsiednich.
+from itertools import combinations
+import random
+
+
+def bez_sasiadow(liczby):
+    n = len(liczby)
+    # dp[i] = największa suma z PIERWSZYCH i liczb (liczby[0] .. liczby[i - 1])
+    dp = [0] * (n + 1)                # dp[0] = 0: z zera liczb suma 0
+    for i in range(1, n + 1):
+        nie_biore = dp[i - 1]
+        biore = liczby[i - 1] + (dp[i - 2] if i &gt;= 2 else 0)
+        dp[i] = max(nie_biore, biore)
+    return dp[n]
+
+
+print(bez_sasiadow([2, 7, 9, 3, 1]))   # 12  (2 + 9 + 1)
+print(bez_sasiadow([5, 1, 1, 5]))      # 10  (5 + 5)
+print(bez_sasiadow([-3, -1]))          # 0   (nic nie bierzemy; czy wolno? patrz treść!)</code></pre></figure>
+<figure class="wyn"><figcaption>Wynik</figcaption><pre>12
+10
+0</pre></figure>
+<aside class="pul"><p class="pt">Pułapka: liczby ujemne i pusty wybór</p>
+<p>Dla <code>[-3, -1]</code> kod oddaje 0, czyli „nic nie biorę”. Jeśli treść każe wybrać co najmniej jedną liczbę, odpowiedź to -1 i kod trzeba zmienić. Takie szczegóły zawsze siedzą w treści.</p></aside>
+<div class="cw"><h3>Ćwiczenie</h3>
+<p>Na ile sposobów da się wydać 10 zł monetami 2, 3, 5 i 6 zł, jeśli kolejność monet się nie liczy?</p>
+<details><summary>Pokaż rozwiązanie</summary>
+<p>5 sposobów. Kolejność się nie liczy, więc pętla zewnętrzna idzie po monetach.</p>
+<figure class="kod"><div class="kod-top"><span>kody/cwiczenia/c06_monety.py</span><button type="button" class="kopiuj">Kopiuj</button></div><pre><code class="language-python"># Ćwiczenie z modułu 6: na ile sposobów wydać 10 zł monetami 2, 3, 5, 6?
+# Kolejność się nie liczy, więc pętla zewnętrzna idzie po monetach.
+
+
+def sposoby(kwota, monety):
+    dp = [1] + [0] * kwota
+    for m in monety:
+        for k in range(m, kwota + 1):
+            dp[k] += dp[k - m]
+    return dp[kwota]
+
+
+print(sposoby(10, [2, 3, 5, 6]))   # 5
+# 2+2+2+2+2, 2+2+3+3, 2+3+5, 5+5, 2+2+6</code></pre></figure>
+</details></div>
+</div></section>
+
+<section class="band" id="siatka" data-m><div class="wrap">
+<h2>7. Siatka: tabela 2D</h2>
+<p>Na planszy idziemy tylko w prawo i w dół. <code>dp[y][x]</code> to liczba dróg do pola (y, x). Do pola da się wejść tylko z góry albo z lewej, więc liczba dróg to suma dróg do tych dwóch pól. Na przeszkodę wejść się nie da, więc ma 0.</p>
+<div class="st" id="st-siatka" data-intro="Tabela jest pusta. Kreskowane pola to przeszkody."></div>
+<figure class="kod"><div class="kod-top"><span>kody/07_siatka.py</span><button type="button" class="kopiuj">Kopiuj</button></div><pre><code class="language-python"># Moduł 7: zadania na siatce. Ruchy tylko w prawo i w dół.
+# Uwaga na kolejność indeksów: dp[y][x], czyli najpierw WIERSZ, potem KOLUMNA.
+
+
+def liczba_sciezek(w, k):
+    # dp[y][x] = na ile sposobów można dojść do pola (y, x)
+    dp = [[0] * k for _ in range(w)]
+    for y in range(w):
+        for x in range(k):
+            if y == 0 or x == 0:
+                dp[y][x] = 1                        # brzeg: tylko 1 droga
+            else:
+                dp[y][x] = dp[y - 1][x] + dp[y][x - 1]   # z góry + z lewej
+    return dp[w - 1][k - 1]
+
+
+def sciezki_z_przeszkodami(plansza):
+    # plansza: lista napisów, '#' to przeszkoda, '.' to wolne pole
+    w, k = len(plansza), len(plansza[0])
+    dp = [[0] * k for _ in range(w)]
+    for y in range(w):
+        for x in range(k):
+            if plansza[y][x] == '#':
+                dp[y][x] = 0                        # na przeszkodę nie wejdziesz
+            elif y == 0 and x == 0:
+                dp[y][x] = 1                        # start
+            else:
+                z_gory = dp[y - 1][x] if y &gt; 0 else 0
+                z_lewej = dp[y][x - 1] if x &gt; 0 else 0
+                dp[y][x] = z_gory + z_lewej
+    return dp[w - 1][k - 1]
+
+
+def najwieksza_suma(siatka):
+    w, k = len(siatka), len(siatka[0])
+    # dp[y][x] = największa suma na drodze od startu do pola (y, x)
+    dp = [[0] * k for _ in range(w)]
+    for y in range(w):
+        for x in range(k):
+            if y == 0 and x == 0:
+                poprzednie = 0
+            elif y == 0:
+                poprzednie = dp[y][x - 1]           # pierwszy wiersz: tylko z lewej
+            elif x == 0:
+                poprzednie = dp[y - 1][x]           # pierwsza kolumna: tylko z góry
+            else:
+                poprzednie = max(dp[y - 1][x], dp[y][x - 1])
+            dp[y][x] = siatka[y][x] + poprzednie
+
+    # Odtwarzanie drogi: od mety cofamy się tam, skąd przyszła większa suma.
+    droga = []
+    y, x = w - 1, k - 1
+    while True:
+        droga.append((y, x))
+        if y == 0 and x == 0:
+            break
+        if y == 0:
+            x -= 1
+        elif x == 0:
+            y -= 1
+        elif dp[y - 1][x] &gt;= dp[y][x - 1]:
+            y -= 1
+        else:
+            x -= 1
+    droga.reverse()                                 # zbieraliśmy od końca
+    return dp[w - 1][k - 1], droga
+
+
+print(liczba_sciezek(3, 3))                         # 6
+print(sciezki_z_przeszkodami(["...",
+                              ".#.",
+                              "..."]))              # 2
+print(najwieksza_suma([[1, 3, 1],
+                       [1, 5, 1],
+                       [4, 2, 1]]))
+# (12, [(0, 0), (0, 1), (1, 1), (2, 1), (2, 2)])</code></pre></figure>
+<figure class="wyn"><figcaption>Wynik</figcaption><pre>6
+2
+(12, [(0, 0), (0, 1), (1, 1), (2, 1), (2, 2)])</pre></figure>
+<p>Tabela mówi, ile wynosi najlepsza suma, ale nie którędy prowadzi droga. Żeby ją poznać, cofamy się od mety. Z każdego pola idziemy do tego sąsiada (z góry albo z lewej), który ma większą wartość w <code>dp</code>. Zebrane pola odwracamy, bo szły od końca.</p>
+<aside class="pul"><p class="pt">Pułapka: lista 2D z mnożenia, znowu</p>
+<p>Ta z modułu 0. Na siatce wychodzi najczęściej. Objaw: wszystkie wiersze tabeli są identyczne.</p></aside>
+<aside class="pul"><p class="pt">Pułapka: dp[x][y] zamiast dp[y][x]</p>
+<p>Pierwszy indeks to wiersz (y), drugi to kolumna (x). Na planszy kwadratowej pomyłka bywa niewidoczna. Na prostokątnej daje <code>IndexError</code> albo zły wynik. Test na planszy, która nie jest kwadratem, wyłapuje ten błąd.</p></aside>
+<aside class="pul"><p class="pt">Pułapka: pierwszy wiersz to nie zawsze same jedynki</p>
+<p>Bez przeszkód brzeg ma same jedynki. Z przeszkodą wszystko za nią w pierwszym wierszu ma 0, bo tam nie da się dojść. Dlatego w wersji z przeszkodami brzeg liczy się tym samym wzorem, a pole spoza planszy daje 0.</p></aside>
+<aside class="pul"><p class="pt">Pułapka: przeszkoda na starcie albo na mecie</p>
+<p>Wtedy odpowiedź to 0. Kod sprawdza przeszkodę, zanim ustawi <code>dp[0][0] = 1</code>.</p></aside>
+<div class="cw"><h3>Ćwiczenie</h3>
+<p>Ile dróg prowadzi z lewego górnego do prawego dolnego rogu tej planszy (<code>#</code> to przeszkoda)?</p>
+<pre>....
+.#..
+....</pre>
+<details><summary>Pokaż rozwiązanie</summary>
+<p>4 drogi. Cała tabela <code>dp</code> jest w wyniku programu.</p>
+<figure class="kod"><div class="kod-top"><span>kody/cwiczenia/c07_przeszkody.py</span><button type="button" class="kopiuj">Kopiuj</button></div><pre><code class="language-python"># Ćwiczenie z modułu 7: ile ścieżek na planszy z jedną przeszkodą?
+plansza = ["....",
+           ".#..",
+           "...."]
+
+w, k = len(plansza), len(plansza[0])
+dp = [[0] * k for _ in range(w)]
+for y in range(w):
+    for x in range(k):
+        if plansza[y][x] == '#':
+            dp[y][x] = 0
+        elif y == 0 and x == 0:
+            dp[y][x] = 1
+        else:
+            z_gory = dp[y - 1][x] if y &gt; 0 else 0
+            z_lewej = dp[y][x - 1] if x &gt; 0 else 0
+            dp[y][x] = z_gory + z_lewej
+
+for wiersz in dp:
+    print(wiersz)
+# [1, 1, 1, 1]
+# [1, 0, 1, 2]
+# [1, 1, 2, 4]   -&gt; odpowiedź: 4</code></pre></figure>
+</details></div>
+</div></section>
+
+<section class="band" id="plecak" data-m><div class="wrap">
+<h2>8. Plecak: brać czy nie brać</h2>
+<p>Każdy przedmiot ma wagę i wartość. Plecak mieści określoną wagę. Każdy przedmiot bierzemy raz albo wcale (stąd „0/1”). Jaka jest największa wartość w plecaku?</p>
+<table class="t" style="max-width:420px">
+<thead><tr><th>Przedmiot</th><th>Waga</th><th>Wartość</th></tr></thead>
+<tbody><tr><td>1</td><td>1</td><td>1</td></tr><tr><td>2</td><td>3</td><td>4</td></tr><tr><td>3</td><td>4</td><td>5</td></tr><tr><td>4</td><td>5</td><td>7</td></tr></tbody></table>
+<p>Pojemność plecaka: 7. <code>dp[i][p]</code> to największa wartość z pierwszych i przedmiotów, gdy plecak mieści p. Przy przedmiocie i są dwie drogi: nie brać go (wartość jak bez niego, <code>dp[i - 1][p]</code>) albo wziąć (zostaje p − waga miejsca, <code>dp[i - 1][p - waga] + wartość</code>). Wybieramy większą.</p>
+<div class="st" id="st-plecak" data-intro="Tabela jest pusta."></div>
+<figure class="kod"><div class="kod-top"><span>kody/08_plecak.py</span><button type="button" class="kopiuj">Kopiuj</button></div><pre><code class="language-python"># Moduł 8: problem plecakowy 0/1. Każdy przedmiot bierzemy raz albo wcale.
+
+
+def plecak(wagi, wartosci, pojemnosc):
+    n = len(wagi)
+    # dp[i][p] = największa wartość z PIERWSZYCH i przedmiotów,
+    #            gdy plecak mieści p kilogramów
+    dp = [[0] * (pojemnosc + 1) for _ in range(n + 1)]
+    for i in range(1, n + 1):
+        w, v = wagi[i - 1], wartosci[i - 1]     # przedmiot nr i leży pod indeksem i - 1
+        for p in range(pojemnosc + 1):
+            dp[i][p] = dp[i - 1][p]              # nie bierzemy przedmiotu i
+            if w &lt;= p:                           # bierzemy, jeśli się zmieści
+                dp[i][p] = max(dp[i][p], dp[i - 1][p - w] + v)
+
+    # Odtwarzanie: jeśli wartość się zmieniła, przedmiot i jest w plecaku.
+    wziete = []
+    p = pojemnosc
+    for i in range(n, 0, -1):
+        if dp[i][p] != dp[i - 1][p]:
+            wziete.append(i - 1)
+            p -= wagi[i - 1]
+    wziete.reverse()
+    return dp[n][pojemnosc], wziete
+
+
+def plecak_jedna_lista(wagi, wartosci, pojemnosc):
+    dp = [0] * (pojemnosc + 1)
+    for w, v in zip(wagi, wartosci):
+        for p in range(pojemnosc, w - 1, -1):    # OD KOŃCA!
+            dp[p] = max(dp[p], dp[p - w] + v)
+    return dp[pojemnosc]
+
+
+def plecak_zla_petla(wagi, wartosci, pojemnosc):
+    dp = [0] * (pojemnosc + 1)
+    for w, v in zip(wagi, wartosci):
+        for p in range(w, pojemnosc + 1):        # od początku: ŹLE dla 0/1
+            dp[p] = max(dp[p], dp[p - w] + v)
+    return dp[pojemnosc]
+
+
+wagi = [1, 3, 4, 5]
+wartosci = [1, 4, 5, 7]
+print(plecak(wagi, wartosci, 7))               # (9, [1, 2]): przedmioty o wagach 3 i 4
+print(plecak_jedna_lista(wagi, wartosci, 7))   # 9
+print(plecak_zla_petla([2], [3], 6))           # 9, a jest tylko 1 przedmiot wart 3!</code></pre></figure>
+<figure class="wyn"><figcaption>Wynik</figcaption><pre>(9, [1, 2])
+9
+9</pre></figure>
+<p>Odtwarzanie: idziemy od ostatniego wiersza w górę. Jeśli <code>dp[i][p]</code> różni się od pola nad nim, przedmiot i jest w plecaku i zmniejszamy p o jego wagę. Wynik <code>[1, 2]</code> to indeksy w liście, czyli przedmioty 2 i 3 z tabeli (waga 3 + 4, wartość 4 + 5).</p>
+<p>Wiersz i korzysta tylko z wiersza i − 1. Dlatego wystarczy jedna lista nadpisywana w miejscu: <code>plecak_jedna_lista</code>.</p>
+<aside class="pul"><p class="pt">Pułapka: pętla od początku w wersji z jedną listą</p>
+<p>Pętla od małych p nadpisuje <code>dp[p - w]</code> wartością, która już zawiera ten przedmiot. Potem <code>dp[p]</code> bierze go drugi raz. Wychodzi plecak bez limitu sztuk. Dla 1 przedmiotu (waga 2, wartość 3) i pojemności 6 kod oddaje 9 zamiast 3. Pętla po pojemności musi iść od końca.</p></aside>
+<aside class="pul"><p class="pt">Pułapka: przedmiot i to indeks i − 1</p>
+<p>Wiersz 0 tabeli to „zero przedmiotów”, więc wiersz i opisuje <code>wagi[i - 1]</code>. Z <code>wagi[i]</code> kod pomija pierwszy przedmiot, a przy ostatnim dostaje <code>IndexError</code>.</p></aside>
+<div class="cw"><h3>Ćwiczenie</h3>
+<p>Plecak mieści 5. Przedmioty: (waga 2, wartość 3), (waga 3, wartość 4), (waga 4, wartość 6). Co zabrać?</p>
+<details><summary>Pokaż rozwiązanie</summary>
+<p>Pierwsze dwa: waga 2 + 3 = 5, wartość 3 + 4 = 7. Najcenniejszy przedmiot (wartość 6) nie wchodzi do wyniku. Branie po kolei najcenniejszych to algorytm zachłanny i tu się myli.</p>
+<figure class="kod"><div class="kod-top"><span>kody/cwiczenia/c08_plecak.py</span><button type="button" class="kopiuj">Kopiuj</button></div><pre><code class="language-python"># Ćwiczenie z modułu 8: plecak o pojemności 5,
+# przedmioty: (waga 2, wartość 3), (waga 3, wartość 4), (waga 4, wartość 6).
+
+
+def plecak(wagi, wartosci, pojemnosc):
+    n = len(wagi)
+    dp = [[0] * (pojemnosc + 1) for _ in range(n + 1)]
+    for i in range(1, n + 1):
+        w, v = wagi[i - 1], wartosci[i - 1]
+        for p in range(pojemnosc + 1):
+            dp[i][p] = dp[i - 1][p]
+            if w &lt;= p:
+                dp[i][p] = max(dp[i][p], dp[i - 1][p - w] + v)
+    wziete = []
+    p = pojemnosc
+    for i in range(n, 0, -1):
+        if dp[i][p] != dp[i - 1][p]:
+            wziete.append(i - 1)
+            p -= wagi[i - 1]
+    return dp[n][pojemnosc], wziete[::-1]
+
+
+print(plecak([2, 3, 4], [3, 4, 6], 5))   # (7, [0, 1]): wagi 2 + 3, wartość 3 + 4
+# Pułapka: najcenniejszy przedmiot (waga 4, wartość 6) NIE wchodzi do wyniku.</code></pre></figure>
+</details></div>
+</div></section>
+
+<section class="band" id="podciagi" data-m><div class="wrap">
+<h2>9. Podciągi: LCS i LIS</h2>
+<p>Podciąg to elementy w tej samej kolejności, ale z przerwami. W słowie PROGRAM „PGM” to podciąg. „GRA” to podsłowo, bo litery stoją obok siebie. Każde podsłowo jest podciągiem, ale nie odwrotnie.</p>
+<h3>Najdłuższy wspólny podciąg (LCS)</h3>
+<p><code>dp[i][j]</code> to długość najdłuższego wspólnego podciągu pierwszych i liter napisu a i pierwszych j liter napisu b. Gdy litery są równe, przedłużamy podciąg z <code>dp[i - 1][j - 1]</code> o 1. Gdy różne, bierzemy lepszy z dwóch: bez litery z a albo bez litery z b.</p>
+<figure class="kod"><div class="kod-top"><span>kody/09a_lcs.py</span><button type="button" class="kopiuj">Kopiuj</button></div><pre><code class="language-python"># Moduł 9: najdłuższy wspólny podciąg dwóch napisów (LCS).
+# Podciąg: litery w tej samej kolejności, ale NIE muszą stać obok siebie.
+
+
+def lcs(a, b):
+    n, m = len(a), len(b)
+    # dp[i][j] = długość LCS dla a[:i] i b[:j]
+    #            (pierwsze i liter a, pierwsze j liter b)
+    dp = [[0] * (m + 1) for _ in range(n + 1)]
+    for i in range(1, n + 1):
+        for j in range(1, m + 1):
+            if a[i - 1] == b[j - 1]:            # wiersz i to litera a[i - 1]!
+                dp[i][j] = dp[i - 1][j - 1] + 1
+            else:
+                dp[i][j] = max(dp[i - 1][j], dp[i][j - 1])
+
+    # Odtwarzanie od końca tabeli.
+    litery = []
+    i, j = n, m
+    while i &gt; 0 and j &gt; 0:
+        if a[i - 1] == b[j - 1]:
+            litery.append(a[i - 1])
+            i -= 1
+            j -= 1
+        elif dp[i - 1][j] &gt;= dp[i][j - 1]:
+            i -= 1
+        else:
+            j -= 1
+    return dp[n][m], "".join(reversed(litery))
+
+
+print(lcs("ABCBDAB", "BDCABA"))     # długość 4, jeden z kilku dobrych podciągów
+print(lcs("KOT", "PIES"))           # (0, '')</code></pre></figure>
+<figure class="wyn"><figcaption>Wynik</figcaption><pre>(4, 'BCBA')
+(0, '')</pre></figure>
+<aside class="pul"><p class="pt">Pułapka: przesunięcie o 1 w tabeli LCS</p>
+<p>Tabela ma wiersz 0 i kolumnę 0 dla pustego napisu, więc ma wymiary (n + 1) × (m + 1). Wiersz i to litera <code>a[i - 1]</code>. Porównanie <code>a[i] == b[j]</code> pomija pierwszą literę, a na końcu daje <code>IndexError</code>.</p></aside>
+<aside class="pul"><p class="pt">Pułapka: kilka dobrych odpowiedzi</p>
+<p>Dla ABCBDAB i BDCABA dobre są BCBA, BDAB i BCAB. Kod oddaje jedną z nich, zależnie od tego, czy przy remisie idzie w górę, czy w lewo. Długość jest zawsze ta sama: 4.</p></aside>
+<h3>Najdłuższy rosnący podciąg (LIS)</h3>
+<p><code>dp[i]</code> to długość najdłuższego rosnącego podciągu, który kończy się na <code>liczby[i]</code>. Szukamy wcześniejszej, mniejszej liczby j i doklejamy <code>liczby[i]</code> do jej podciągu.</p>
+<figure class="kod"><div class="kod-top"><span>kody/09b_lis.py</span><button type="button" class="kopiuj">Kopiuj</button></div><pre><code class="language-python"># Moduł 9: najdłuższy rosnący podciąg (LIS), wersja O(n²).
+
+
+def lis(liczby):
+    n = len(liczby)
+    if n == 0:
+        return 0                        # bez tego max([]) daje ValueError
+    # dp[i] = długość najdłuższego rosnącego podciągu,
+    #         który KOŃCZY SIĘ na liczby[i]
+    dp = [1] * n                        # sama liczba to podciąg długości 1
+    for i in range(n):
+        for j in range(i):
+            if liczby[j] &lt; liczby[i]:   # ściśle rosnący. Niemalejący: &lt;=
+                dp[i] = max(dp[i], dp[j] + 1)
+    return max(dp)                      # odpowiedź: maksimum, NIE dp[-1]
+
+
+print(lis([10, 9, 2, 5, 3, 7, 101, 18]))   # 4  (np. 2, 3, 7, 18)
+print(lis([5, 5, 5]))                      # 1  (ściśle rosnący)
+print(lis([3, 4, 1]))                      # 2  (dp = [1, 2, 1], a dp[-1] to 1!)</code></pre></figure>
+<figure class="wyn"><figcaption>Wynik</figcaption><pre>4
+1
+2</pre></figure>
+<aside class="pul"><p class="pt">Pułapka: odpowiedź to max(dp), nie dp[-1]</p>
+<p><code>dp[i]</code> mówi o podciągu, który kończy się na pozycji i. Najdłuższy może kończyć się wcześniej. Dla <code>[3, 4, 1]</code> jest <code>dp = [1, 2, 1]</code>, a odpowiedź to 2.</p></aside>
+<aside class="pul"><p class="pt">Pułapka: rosnący czy niemalejący</p>
+<p>W polskich zadaniach „rosnący” znaczy ściśle: każda liczba większa od poprzedniej (<code>&lt;</code>). „Niemalejący” pozwala na równe (<code>&lt;=</code>). Dla <code>[5, 5, 5]</code> to 1 albo 3. Jedno słowo w treści zmienia jeden znak w kodzie.</p></aside>
+<aside class="pul"><p class="pt">Pułapka: pusta lista</p>
+<p><code>max([])</code> daje <code>ValueError: max() arg is an empty sequence</code>. Stąd <code>if n == 0: return 0</code> na początku.</p></aside>
+<p>Przy bardzo długich ciągach (dziesiątki tysięcy liczb) wersja O(n²) robi się za wolna. Jest szybsza, O(n log n), z modułem <code>bisect</code>, ale tu jej nie omawiamy.</p>
+<div class="cw"><h3>Ćwiczenie</h3>
+<p>Jaka jest długość LCS słów ALGORYTM i LOGARYTM? Jaka jest długość LIS ciągu 0, 8, 4, 12, 2, 10, 6, 14, 1, 9?</p>
+<details><summary>Pokaż rozwiązanie</summary>
+<p>LCS: 6, np. LGRYTM albo LORYTM. LIS: 4, np. 0, 4, 10, 14.</p>
+<figure class="kod"><div class="kod-top"><span>kody/cwiczenia/c09_podciagi.py</span><button type="button" class="kopiuj">Kopiuj</button></div><pre><code class="language-python"># Ćwiczenie z modułu 9: LCS dwóch słów i LIS listy liczb.
+
+
+def lcs_dlugosc(a, b):
+    dp = [[0] * (len(b) + 1) for _ in range(len(a) + 1)]
+    for i in range(1, len(a) + 1):
+        for j in range(1, len(b) + 1):
+            if a[i - 1] == b[j - 1]:
+                dp[i][j] = dp[i - 1][j - 1] + 1
+            else:
+                dp[i][j] = max(dp[i - 1][j], dp[i][j - 1])
+    return dp[len(a)][len(b)]
+
+
+def lis(liczby):
+    if not liczby:
+        return 0
+    dp = [1] * len(liczby)
+    for i in range(len(liczby)):
+        for j in range(i):
+            if liczby[j] &lt; liczby[i]:
+                dp[i] = max(dp[i], dp[j] + 1)
+    return max(dp)
+
+
+print(lcs_dlugosc("ALGORYTM", "LOGARYTM"))      # 6, np. LGRYTM albo LORYTM
+print(lis([0, 8, 4, 12, 2, 10, 6, 14, 1, 9]))   # 4, np. 0, 4, 10, 14</code></pre></figure>
+</details></div>
+</div></section>
+
+<section class="band" id="plik" data-m><div class="wrap">
+<h2>10. Dane z pliku, jak na maturze</h2>
+<p>Na maturze dane zwykle są w pliku tekstowym, a odpowiedzi też zapisuje się do pliku. Schemat jest zawsze ten sam: wczytać, zamienić tekst na liczby, policzyć, zapisać. Przykład: plik <code>dane_ciagi.txt</code>, w każdej linii ciąg liczb, a na końcu pusta linia.</p>
+<figure class="wyn"><figcaption>dane_ciagi.txt</figcaption><pre>3 1 4 1 5 9 2 6
+10 9 2 5 3 7 101 18
+5 5 5 5
+1 2 3 4 5 6 7 8 9 10
+</pre></figure>
+<figure class="kod"><div class="kod-top"><span>kody/10_z_pliku.py</span><button type="button" class="kopiuj">Kopiuj</button></div><pre><code class="language-python"># Moduł 10: DP na danych z pliku, jak na maturze.
+# W pliku dane_ciagi.txt każda linia to ciąg liczb oddzielonych spacjami.
+# Dla każdej linii liczymy długość najdłuższego rosnącego podciągu
+# i zapisujemy wyniki do pliku wyniki_ciagi.txt.
+from pathlib import Path
+
+FOLDER = Path(__file__).parent        # folder, w którym leży ten skrypt
+
+
+def lis(liczby):
+    if not liczby:
+        return 0
+    dp = [1] * len(liczby)
+    for i in range(len(liczby)):
+        for j in range(i):
+            if liczby[j] &lt; liczby[i]:
+                dp[i] = max(dp[i], dp[j] + 1)
+    return max(dp)
+
+
+wyniki = []
+with open(FOLDER / "dane_ciagi.txt", encoding="utf-8") as plik:
+    for linia in plik:
+        linia = linia.strip()             # usuwa '\n' i spacje z brzegów
+        if not linia:                     # pusta linia (np. na końcu pliku)
+            continue
+        liczby = [int(x) for x in linia.split()]   # tekst -&gt; liczby
+        wyniki.append(lis(liczby))
+
+with open(FOLDER / "wyniki_ciagi.txt", "w", encoding="utf-8") as plik:
+    for nr, wynik in enumerate(wyniki, start=1):
+        print(nr, wynik, file=plik)
+
+print(wyniki)                             # [4, 4, 1, 10]</code></pre></figure>
+<figure class="wyn"><figcaption>Wynik i plik wyniki_ciagi.txt</figcaption><pre>[4, 4, 1, 10]
+
+1 4
+2 4
+3 1
+4 10</pre></figure>
+<aside class="pul"><p class="pt">Pułapka: \n na końcu linii</p>
+<p>Każda linia z pliku kończy się znakiem nowej linii. Bez <code>strip()</code> napis <code>"KOT\n"</code> ma 4 znaki, a porównanie z <code>"KOT"</code> daje <code>False</code>. <code>int()</code> i <code>split()</code> same pomijają <code>\n</code>, ale przy napisach (np. w LCS) to częsty błąd.</p></aside>
+<aside class="pul"><p class="pt">Pułapka: liczby jako tekst</p>
+<p><code>linia.split()</code> daje listę napisów: <code>['3', '1', '4']</code>. Napisy porównuje się znak po znaku, więc <code>'10' &lt; '9'</code> daje <code>True</code>. Bez <code>int()</code> wynik wychodzi zły i nie ma żadnego błędu.</p></aside>
+<aside class="pul"><p class="pt">Pułapka: pusta linia na końcu pliku</p>
+<p>Pusta linia daje pustą listę liczb, a z niej dodatkowy, fałszywy wynik albo <code>ValueError</code>. Stąd <code>if not linia: continue</code>.</p></aside>
+<aside class="pul"><p class="pt">Pułapka: ścieżka do pliku</p>
+<p><code>open("dane.txt")</code> szuka pliku w folderze, z którego uruchomiono program, a nie tam, gdzie leży skrypt. Uruchomiony z innego folderu kończy się <code>FileNotFoundError</code>. <code>Path(__file__).parent</code> wskazuje folder skryptu.</p></aside>
+</div></section>
+
+<section class="band sciaga" id="sciaga" data-m><div class="wrap">
+<h2>11. Ściąga</h2>
+<div class="dwa">
+<div class="karta"><h3>5 pytań przed kodem</h3>
+<ol style="margin:0;padding-left:20px"><li>Co znaczy jedno pole <code>dp</code>?</li><li>Jak policzyć je z mniejszych?</li><li>Jakie są przypadki bazowe?</li><li>W jakiej kolejności wypełniać?</li><li>Gdzie leży odpowiedź?</li></ol></div>
+<div class="karta"><h3>Jak sprawdzić kod</h3>
+<p>Wersja „na siłę” dla małych danych i porównanie wyników. Do tego zawsze n = 0, n = 1, pusta lista i plansza, która nie jest kwadratem.</p></div>
+</div>
+<div class="scroll">
+<table class="t stack" style="max-width:none">
+<thead><tr><th>Zadanie</th><th>Co znaczy dp</th><th>Wzór</th><th>Odpowiedź</th></tr></thead>
+<tbody>
+<tr><td>Fibonacci</td><td><code>dp[i]</code> = F(i)</td><td><code>dp[i-1] + dp[i-2]</code></td><td><code>dp[n]</code></td></tr>
+<tr><td>Schody 1 lub 2</td><td>sposoby wejścia na stopień i</td><td><code>dp[i-1] + dp[i-2]</code></td><td><code>dp[n]</code></td></tr>
+<tr><td>Najmniej monet</td><td>najmniej monet na kwotę k</td><td><code>min(dp[k-m] + 1)</code></td><td><code>dp[kwota]</code> albo „nie da się”</td></tr>
+<tr><td>Sposoby wydania</td><td>sposoby wydania kwoty k</td><td><code>dp[k] += dp[k-m]</code></td><td><code>dp[kwota]</code></td></tr>
+<tr><td>Bez sąsiadów</td><td>najlepsza suma z pierwszych i liczb</td><td><code>max(dp[i-1], x + dp[i-2])</code></td><td><code>dp[n]</code></td></tr>
+<tr><td>Drogi na siatce</td><td>drogi do pola (y, x)</td><td><code>dp[y-1][x] + dp[y][x-1]</code></td><td>prawy dolny róg</td></tr>
+<tr><td>Największa suma na siatce</td><td>najlepsza suma do pola (y, x)</td><td><code>pole + max(góra, lewo)</code></td><td>prawy dolny róg</td></tr>
+<tr><td>Plecak 0/1</td><td>najlepsza wartość z i przedmiotów przy pojemności p</td><td><code>max(dp[i-1][p], dp[i-1][p-w] + v)</code></td><td><code>dp[n][P]</code></td></tr>
+<tr><td>LCS</td><td>LCS dla a[:i] i b[:j]</td><td>równe: <code>dp[i-1][j-1] + 1</code>, różne: <code>max(góra, lewo)</code></td><td><code>dp[n][m]</code></td></tr>
+<tr><td>LIS</td><td>najdłuższy rosnący kończący się na i</td><td><code>max(dp[j] + 1)</code> dla j &lt; i i mniejszych liczb</td><td><code>max(dp)</code></td></tr>
+</tbody></table>
+</div>
+<h3>Wszystkie pułapki</h3>
+<ul id="lista-pul"></ul>
+</div></section>
+
+</main>
+<footer>Programowanie dynamiczne w Pythonie. Kody z tej strony leżą w folderze <code>kody/</code>, rozwiązania ćwiczeń w <code>kody/cwiczenia/</code>.</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>
+{
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+
+/* Tabela krok po kroku */
+function stepper(el, cfg) {
+  const N = cfg.steps.length;
+  const blok = new Set((cfg.blocks || []).map(([r, c]) => r + ',' + c));
+  el.innerHTML =
+    '<div class="st-tab scroll"><table class="dp"><thead><tr><th>' + cfg.corner + '</th>' +
+    cfg.cols.map(c => '<th scope="col">' + c + '</th>').join('') + '</tr></thead><tbody>' +
+    cfg.rows.map((r, i) => '<tr><th scope="row">' + r + '</th>' +
+      cfg.cols.map((_, j) => '<td data-k="' + i + ',' + j + '"></td>').join('') + '</tr>').join('') +
+    '</tbody></table></div>' +
+    '<div class="st-pan"><p class="st-licz"></p><p class="st-f" aria-live="polite"></p><p class="st-t"></p>' +
+    '<div class="btns"><button type="button" data-a="prev">← Wstecz</button><button type="button" class="gl" data-a="next">Dalej →</button>' +
+    '<button type="button" data-a="reset">Od nowa</button><button type="button" data-a="all">Wypełnij całą</button></div></div>';
+  const cell = {};
+  $$('td', el).forEach(td => { cell[td.dataset.k] = td; });
+  const licz = $('.st-licz', el), f = $('.st-f', el), t = $('.st-t', el);
+  const bPrev = $('[data-a=prev]', el), bNext = $('[data-a=next]', el);
+  let k = Math.min(cfg.start || 0, N);
+  function draw() {
+    for (const key in cell) {
+      const td = cell[key];
+      td.className = blok.has(key) ? 'blok' : '';
+      td.textContent = '';
+    }
+    for (let i = 0; i < k; i++) {
+      const s = cfg.steps[i], td = cell[s.r + ',' + s.c];
+      if (!blok.has(s.r + ',' + s.c)) { td.textContent = s.v; td.classList.add('ok'); }
+    }
+    if (k > 0) {
+      const s = cfg.steps[k - 1];
+      s.src.forEach(([r, c]) => cell[r + ',' + c].classList.add('zr'));
+      cell[s.r + ',' + s.c].classList.add('ter');
+      f.textContent = s.f;
+      t.textContent = k === N && cfg.done ? s.t + ' ' + cfg.done : s.t;
+    } else {
+      f.textContent = 'dp = ?';
+      t.textContent = el.dataset.intro || '';
+    }
+    if (k === N && cfg.answer) cell[cfg.answer.join(',')].classList.add('odp');
+    licz.textContent = 'Krok ' + k + ' z ' + N;
+    bPrev.disabled = k === 0;
+    bNext.disabled = k === N;
+  }
+  el.addEventListener('click', e => {
+    const a = e.target.closest('button')?.dataset.a;
+    if (!a) return;
+    if (a === 'prev') k = Math.max(0, k - 1);
+    if (a === 'next') k = Math.min(N, k + 1);
+    if (a === 'reset') k = 0;
+    if (a === 'all') k = N;
+    draw();
+  });
+  el.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight') { k = Math.min(N, k + 1); draw(); e.preventDefault(); }
+    if (e.key === 'ArrowLeft') { k = Math.max(0, k - 1); draw(); e.preventDefault(); }
+  });
+  draw();
+}
+
+/* Kroki: drogi na planszy (z przeszkodami albo bez) */
+function krokiSiatka(plansza) {
+  const W = plansza.length, K = plansza[0].length;
+  const dp = Array.from({ length: W }, () => Array(K).fill(0));
+  const steps = [], blocks = [];
+  for (let y = 0; y < W; y++) for (let x = 0; x < K; x++) {
+    if (plansza[y][x] === '#') {
+      blocks.push([y, x]);
+      steps.push({ r: y, c: x, v: 0, src: [], f: 'dp[' + y + '][' + x + '] = 0', t: 'Przeszkoda. Na to pole nie da się wejść.' });
+      continue;
+    }
+    if (y === 0 && x === 0) {
+      dp[0][0] = 1;
+      steps.push({ r: 0, c: 0, v: 1, src: [], f: 'dp[0][0] = 1', t: 'Start. Tu stoimy na 1 sposób.' });
+      continue;
+    }
+    const g = y > 0 ? dp[y - 1][x] : 0, l = x > 0 ? dp[y][x - 1] : 0, src = [];
+    if (y > 0) src.push([y - 1, x]);
+    if (x > 0) src.push([y, x - 1]);
+    dp[y][x] = g + l;
+    const fg = y > 0 ? 'dp[' + (y - 1) + '][' + x + ']' : '0';
+    const fl = x > 0 ? 'dp[' + y + '][' + (x - 1) + ']' : '0';
+    let t = 'Z góry ' + g + ', z lewej ' + l + '. Razem ' + (g + l) + '.';
+    if (y === 0) t = 'Pierwszy wiersz: z góry nic nie ma (0), więc tylko z lewej: ' + l + '.';
+    if (x === 0) t = 'Pierwsza kolumna: z lewej nic nie ma (0), więc tylko z góry: ' + g + '.';
+    steps.push({ r: y, c: x, v: g + l, src, f: 'dp[' + y + '][' + x + '] = ' + fg + ' + ' + fl + ' = ' + g + ' + ' + l + ' = ' + (g + l), t });
+  }
+  return { steps, blocks, rows: plansza.map((_, y) => 'y = ' + y), cols: plansza[0].split('').map((_, x) => 'x = ' + x), corner: '', answer: [W - 1, K - 1] };
+}
+
+/* Kroki: schody */
+function krokiSchody(n) {
+  const dp = [1, 1], steps = [
+    { r: 0, c: 0, v: 1, src: [], f: 'dp[0] = 1', t: 'Stoimy na dole. Jest 1 sposób: nic nie robić.' },
+    { r: 0, c: 1, v: 1, src: [], f: 'dp[1] = 1', t: 'Na stopień 1 prowadzi tylko jeden krok o 1.' }];
+  for (let i = 2; i <= n; i++) {
+    dp[i] = dp[i - 1] + dp[i - 2];
+    steps.push({ r: 0, c: i, v: dp[i], src: [[0, i - 1], [0, i - 2]],
+      f: 'dp[' + i + '] = dp[' + (i - 1) + '] + dp[' + (i - 2) + '] = ' + dp[i - 1] + ' + ' + dp[i - 2] + ' = ' + dp[i],
+      t: 'Ostatni krok był o 1 (ze stopnia ' + (i - 1) + ') albo o 2 (ze stopnia ' + (i - 2) + ').' });
+  }
+  return { steps, rows: ['dp[i]'], cols: Array.from({ length: n + 1 }, (_, i) => String(i)), corner: 'i', answer: [0, n] };
+}
+
+/* Kroki: plecak 0/1 */
+function krokiPlecak(wagi, wart, P) {
+  const n = wagi.length, steps = [];
+  const dp = Array.from({ length: n + 1 }, () => Array(P + 1).fill(0));
+  for (let p = 0; p <= P; p++) steps.push({ r: 0, c: p, v: 0, src: [], f: 'dp[0][' + p + '] = 0', t: 'Bez przedmiotów wartość to 0.' });
+  for (let i = 1; i <= n; i++) {
+    const w = wagi[i - 1], v = wart[i - 1];
+    for (let p = 0; p <= P; p++) {
+      const a = dp[i - 1][p];
+      if (w > p) {
+        dp[i][p] = a;
+        steps.push({ r: i, c: p, v: a, src: [[i - 1, p]], f: 'dp[' + i + '][' + p + '] = dp[' + (i - 1) + '][' + p + '] = ' + a,
+          t: 'Przedmiot ' + i + ' waży ' + w + ', a plecak mieści ' + p + '. Nie zmieści się, więc wartość z wiersza wyżej.' });
+      } else {
+        const b = dp[i - 1][p - w];
+        dp[i][p] = Math.max(a, b + v);
+        steps.push({ r: i, c: p, v: dp[i][p], src: [[i - 1, p], [i - 1, p - w]],
+          f: 'dp[' + i + '][' + p + '] = max(' + a + ', ' + b + ' + ' + v + ') = ' + dp[i][p],
+          t: 'Bez przedmiotu ' + i + ': ' + a + '. Z nim: zostaje ' + (p - w) + ' miejsca, a w nim najwyżej ' + b + ', plus ' + v + ' za przedmiot. Większe wygrywa.' });
+      }
+    }
+  }
+  return { steps, rows: Array.from({ length: n + 1 }, (_, i) => i === 0 ? 'i = 0<br><small>nic</small>' : 'i = ' + i + '<br><small>w ' + wagi[i - 1] + ', v ' + wart[i - 1] + '</small>'),
+    cols: Array.from({ length: P + 1 }, (_, p) => String(p)), corner: 'p →', answer: [n, P] };
+}
+
+const hero = krokiSiatka(['.....', '.....', '.....', '.....']);
+hero.start = 9;
+hero.done = 'Gotowe: do prawego dolnego rogu prowadzi ' + hero.steps[hero.steps.length - 1].v + ' dróg.';
+stepper($('#st-hero'), hero);
+
+const sch = krokiSchody(8);
+sch.start = 4;
+sch.done = 'Odpowiedź: dp[8] = ' + sch.steps[8].v + '.';
+stepper($('#st-schody'), sch);
+
+const prz = krokiSiatka(['.....', '.#...', '...#.', '.....']);
+prz.start = 7;
+prz.done = 'Odpowiedź w prawym dolnym rogu: ' + prz.steps[prz.steps.length - 1].v + ' dróg.';
+stepper($('#st-siatka'), prz);
+
+const pl = krokiPlecak([1, 3, 4, 5], [1, 4, 5, 7], 7);
+pl.start = 8;
+pl.done = 'Odpowiedź leży w ostatnim polu: dp[4][7] = ' + pl.steps[pl.steps.length - 1].v + '.';
+stepper($('#st-plecak'), pl);
+
+/* Drzewo wywołań fib(5) */
+{
+  const svg = $('#drzewo'), nodes = [], edges = [];
+  let leaves = 0;
+  function build(n, d) {
+    const node = { n, d };
+    if (n < 2) node.x = leaves++;
+    else {
+      const a = build(n - 1, d + 1), b = build(n - 2, d + 1);
+      node.x = (a.x + b.x) / 2;
+      edges.push([node, a], [node, b]);
+    }
+    nodes.push(node);
+    return node;
+  }
+  build(5, 0);
+  const DX = 74, DY = 72, M = 36, BW = 56, BH = 32;
+  const maxD = Math.max(...nodes.map(q => q.d));
+  const W = (leaves - 1) * DX + 2 * M + BW, H = maxD * DY + 2 * M + BH;
+  const X = q => M + BW / 2 + q.x * DX, Y = q => M + BH / 2 + q.d * DY;
+  svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+  svg.innerHTML =
+    edges.map(([a, b]) => '<line class="kr" x1="' + X(a) + '" y1="' + Y(a) + '" x2="' + X(b) + '" y2="' + Y(b) + '"/>').join('') +
+    nodes.map(q => '<g class="wez" data-n="' + q.n + '"><rect x="' + (X(q) - BW / 2) + '" y="' + (Y(q) - BH / 2) + '" width="' + BW + '" height="' + BH + '" rx="7"/>' +
+      '<text x="' + X(q) + '" y="' + (Y(q) + 5) + '" text-anchor="middle">f(' + q.n + ')</text></g>').join('');
+  const ile = {};
+  nodes.forEach(q => { ile[q.n] = (ile[q.n] || 0) + 1; });
+  const opis = $('#drzewo-opis');
+  function zaznacz(n) {
+    $$('.wez', svg).forEach(g => g.classList.toggle('on', g.dataset.n === n));
+    $$('#drzewo-btn button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.n === n)));
+    opis.textContent = 'Drzewo wywołań dla fib(5): ' + nodes.length + ' wywołań. f(' + n + ') liczy się tu ' + ile[n] + ' razy, za każdym razem od nowa.';
+  }
+  $('#drzewo-btn').addEventListener('click', e => { const b = e.target.closest('button'); if (b) zaznacz(b.dataset.n); });
+  zaznacz('2');
+}
+
+/* Lista wszystkich pułapek do ściągi */
+{
+  const lista = $('#lista-pul');
+  let nr = 0;
+  lista.innerHTML = $$('section[data-m]').map(sec => {
+    const modul = sec.querySelector('h2').textContent.split('.')[0];
+    return $$('.pul', sec).map(p => {
+      p.id = 'pulapka-' + (++nr);
+      const tytul = p.querySelector('.pt').textContent.replace('Pułapka: ', '');
+      return '<li><a href="#' + p.id + '">' + tytul.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</a> (moduł ' + modul + ')</li>';
+    }).join('');
+  }).join('');
+}
+
+/* Kopiowanie kodu i kolorowanie składni */
+$$('.kopiuj').forEach(b => b.addEventListener('click', async () => {
+  const kod = b.closest('.kod').querySelector('code').textContent;
+  try { await navigator.clipboard.writeText(kod); b.textContent = 'Skopiowane'; }
+  catch (e) { b.textContent = 'Nie udało się'; }
+  setTimeout(() => { b.textContent = 'Kopiuj'; }, 1500);
+}));
+if (window.hljs) $$('pre code.language-python').forEach(el => window.hljs.highlightElement(el));
+}
+</script>
+</body>
+</html>
